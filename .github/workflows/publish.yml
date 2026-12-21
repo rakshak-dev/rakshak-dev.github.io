@@ -51,13 +51,16 @@ jobs:
           while IFS= read -r f; do
             [ -n "$f" ] || continue
             mkdir -p "site/$(dirname "$f")"
-            curl -fsS --retry 3 -o "site/$f" "https://origin.rakshak.dev/$f"
+            # -L: Cloudflare answers /index.html with a redirect to /, so follow it to the page itself
+            curl -fsSL --retry 3 -o "site/$f" "https://origin.rakshak.dev/$f"
+            [ -s "site/$f" ] || { echo "empty file: $f"; exit 1; }
             n=$((n + 1))
           done < files.txt
           got=$(cd site && find . -type f | wc -l)
           echo "listed $n files, copied $got"
           [ "$n" -eq "$got" ] && [ "$n" -gt 20 ]
           grep -q "${{ steps.check.outputs.build }}" site/version.json
+          grep -q "app-build" site/index.html
           touch site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
